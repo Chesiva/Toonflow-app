@@ -8,7 +8,7 @@ import type { SceneAsset } from "./sceneDocument";
 function translateNaturePart(part: NatureNamePart): string | undefined {
   if (typeof part === "string") {
     const translated = translate(part);
-    return locale.value !== "zh-TW" && translated === part ? undefined : translated;
+    return translated === part ? undefined : translated;
   }
   let message;
   switch (part.unit) {
@@ -23,7 +23,7 @@ function translateNaturePart(part: NatureNamePart): string | undefined {
     case "节点": message = msg`${part.count}节点`; break;
     case "伴生器官": message = msg`${part.count}伴生器官`; break;
   }
-  if (locale.value !== "zh-TW" && translate(message.id) === message.id) return;
+  if (translate(message.id) === message.id) return;
   return translate(message);
 }
 
@@ -42,7 +42,7 @@ export function getAssetDisplayName(asset: SceneAsset, builtin: boolean): string
     if (!layout || parts[2] !== layout || parts[3] !== String(level) || parts[4] !== code) return asset.name;
     const programName = translate(parts[1]!);
     const layoutName = translate(layout);
-    if (locale.value !== "zh-TW" && (programName === parts[1] || layoutName === layout)) return asset.name;
+    if (programName === parts[1] || layoutName === layout) return asset.name;
     const message = msg`${programName}·${layoutName}·层级${level}（${code}）`;
     if (translate(message.id) === message.id) return asset.name;
     return translate(message);
@@ -51,7 +51,7 @@ export function getAssetDisplayName(asset: SceneAsset, builtin: boolean): string
     const parts = getObjectNameParts(asset.blueprint.design);
     if (!parts || asset.name !== `${parts[0]}·${parts[1]}${parts[2]}${parts[3]}`) return asset.name;
     const translated = parts.map(part => translate(part));
-    if (locale.value !== "zh-TW" && translated.some((part, index) => part === parts[index])) return asset.name;
+    if (translated.some((part, index) => part === parts[index])) return asset.name;
     const message = msg`${translated[0]}·结构：${translated[1]}、${translated[2]}、${translated[3]}`;
     if (translate(message.id) === message.id) return asset.name;
     return translate(message);
@@ -70,7 +70,7 @@ export function getAssetDisplayName(asset: SceneAsset, builtin: boolean): string
   if (!source) return asset.name;
   const sourceName = translate(source.name);
   // ACT: 旧配方名称按素材、状态和款式生成；素材尚无译文时保留完整原名。繁体名称可能与简体完全相同，仍需转换状态与款式。
-  if (locale.value !== "zh-TW" && sourceName === source.name && /\p{Script=Han}/u.test(sourceName)) return asset.name;
+  if (sourceName === source.name && /\p{Script=Han}/u.test(sourceName)) return asset.name;
   const parts = [sourceName];
   if (asset.recipe.state !== "原始") parts.push(translate(asset.recipe.state));
   if (asset.recipe.variant) parts.push(t`款式 ${String(asset.recipe.variant).padStart(2, "0")}`);
