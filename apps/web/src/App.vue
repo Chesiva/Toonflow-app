@@ -47,7 +47,6 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch, watchEffect } from "
 import { useZIndex } from "element-plus";
 import { elementLocales } from "@toonflow/i18n/elementPlus";
 import { ConfigProvider, type GlobalConfigProvider } from "tdesign-vue-next";
-import tdesignZhCn from "tdesign-vue-next/es/locale/zh_CN";
 import tdesignEn from "tdesign-vue-next/es/locale/en_US";
 import { locale } from "@toonflow/i18n/vue";
 import type { updateSnapshot } from "@toonflow/server/desktop";
@@ -72,9 +71,8 @@ if (currentUser.value?.role !== "user") useMcpControl();
 const workspaceStore = useWorkspaceStore();
 const costPrompt = useMediaCostReminder();
 
-// ACT: TDesign 缺少的语言使用英语基底，聊天控件由应用字典补齐。
 const tdesignLocales = {
-  "zh-CN": tdesignZhCn, en: tdesignEn, ta: tdesignEn,
+  en: tdesignEn,
 };
 const elementLocale = computed(() => elementLocales[locale.value]);
 // ACT: TDesign 自带语言包声明为 readonly，而 ConfigProvider 的只读使用接口声明为可写。

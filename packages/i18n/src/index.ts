@@ -2,42 +2,24 @@ import { IntlMessageFormat } from "intl-messageformat";
 import { escapeMessageText } from "./messageText.ts";
 export { escapeMessageText } from "./messageText.ts";
 import en from "./locales/en.json" with { type: "json" };
-import ta from "./locales/ta.json" with { type: "json" };
 
-export type Locale = "zh-CN" | "en" | "ta";
+export type Locale = "en";
 export interface MessageDescriptor { id: string; values?: Record<string, unknown> }
 export type Catalogs = Partial<Record<Locale, Record<string, string>>>;
 export const supportedLocales: { code: Locale; name: string }[] = [
-  { code: "zh-CN", name: "简体中文" },
   { code: "en", name: "English" },
-  { code: "ta", name: "தமிழ்" },
 ];
-const catalogs: Catalogs = { en, ta };
-let activeLocale: Locale = "zh-CN";
+const catalogs: Catalogs = { en };
+let activeLocale: Locale = "en";
 const listeners = new Set<(locale: Locale) => void>();
 const formatters = new Map<string, IntlMessageFormat>();
 
 export function normalizeLocale(value: unknown): Locale | undefined {
-  if (typeof value !== "string") return;
-  let language: Intl.Locale;
-  try { language = new Intl.Locale(value.trim().replaceAll("_", "-")); }
-  catch { return; }
-  const script = language.maximize().script;
-  if (language.language === "zh") {
-    if (script === "Hans") return "zh-CN";
-    return;
-  }
-  const base = language.language === "tl" ? "fil" : language.language === "in" ? "id" : language.language;
-  const locale = supportedLocales.find(item => item.code === base)?.code;
-  // ACT: 每种新增语言只提供一种文字体系；pa-Arab/pa-PK 等不能误用 Gurmukhi 译文。
-  return locale && script === new Intl.Locale(locale).maximize().script ? locale : undefined;
+  if (typeof value !== "string" || !value.trim()) return;
+  return "en";
 }
 
-export function detectLocale(languages: readonly string[]): Locale {
-  for (const language of languages) {
-    const locale = normalizeLocale(language);
-    if (locale) return locale;
-  }
+export function detectLocale(_languages: readonly string[]): Locale {
   return "en";
 }
 

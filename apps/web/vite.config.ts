@@ -16,6 +16,7 @@ export default defineConfig(({ command }) => ({
     "import.meta.env.appVersion": JSON.stringify(desktopConfig.app.version),
   },
   server: {
+    allowedHosts: true,
     proxy: {
       "/mcp": { target: serverOrigin, changeOrigin: false },
       "/a2a": { target: serverOrigin, changeOrigin: false },
@@ -25,6 +26,17 @@ export default defineConfig(({ command }) => ({
         configure(proxy) {
           proxy.on("proxyReq", (request, incoming) => {
             request.setHeader("x-toonflow-local-client", ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(incoming.socket.remoteAddress ?? "") ? "1" : "0");
+            const host = incoming.headers.host;
+            const forwardedHost = incoming.headers["x-forwarded-host"];
+            if (host && typeof forwardedHost === "string" && forwardedHost) {
+              const origin = incoming.headers.origin;
+              if (origin && new URL(origin).host === forwardedHost) request.setHeader("origin", `http://${host}`);
+              const referer = incoming.headers.referer;
+              if (referer) {
+                const refererUrl = new URL(referer);
+                if (refererUrl.host === forwardedHost) request.setHeader("referer", `http://${host}${refererUrl.pathname}${refererUrl.search}`);
+              }
+            }
           });
         },
       },

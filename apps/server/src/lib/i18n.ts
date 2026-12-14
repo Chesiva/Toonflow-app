@@ -2,12 +2,12 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createTranslator as createCatalogTranslator, detectLocale, msg, normalizeLocale, translate } from "@toonflow/i18n";
 import type { Catalogs, Locale, MessageDescriptor } from "@toonflow/i18n";
 import type { RequestHandler } from "express";
-import { en, ta, zhCN } from "zod/locales";
+import { en } from "zod/locales";
 import { z } from "zod";
 
 const requestLocale = new AsyncLocalStorage<Locale>();
 const validationLocales = {
-  "zh-CN": zhCN(), en: en(), ta: ta(),
+  en: en(),
 };
 let localeFallback = () => detectLocale([Intl.DateTimeFormat().resolvedOptions().locale]);
 // ACT: 仅注册一次分派器；每次校验读取当前异步上下文，绝不按请求改写全局语言。

@@ -79,7 +79,7 @@ const panel = ref<HTMLDivElement>();
 const triggerButton = ref<HTMLButtonElement>();
 const popoverPanel = ref<{ focusSelected: () => void }>();
 const flagIds: Record<Locale, string> = {
-  "zh-CN": "cn", en: "us", ta: "in",
+  en: "us",
 };
 const systemLanguageName = computed(() => supportedLocales.find(language => language.code === (uiSettings.value.language === "system" ? locale.value : detectLocale(navigator.languages)))?.name);
 const selectedName = computed(() => supportedLocales.find(language => language.code === locale.value)?.name);
