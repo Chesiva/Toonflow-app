@@ -72,7 +72,7 @@ export function getConfiguredProviders() {
 
 const builtinModels: Model<KnownApi>[] = getBuiltinProviders().flatMap(provider => getBuiltinModels(provider));
 
-export function getModelReasoning(providerId: string, model: z.infer<typeof providerSchema>["models"][number], protocol: string) {
+export function getModelReasoning(providerId: string, model: z.infer<typeof providerSchema>["models"][number], protocol: string, baseUrl?: string) {
   const matches = builtinModels.filter(item => item.id === model.id);
   const base = matches.find(item => item.provider.toLowerCase() === providerId.toLowerCase() && item.api === protocol);
   const candidates = base ? [base] : matches;
@@ -96,9 +96,15 @@ export function getModelReasoning(providerId: string, model: z.infer<typeof prov
     if (wire != null) thinkingLevelMap[level] = wire;
   }
   // ACT: 显式接口值声明使用 Anthropic effort 协议，避免 SDK 将映射值改为 token 预算。
-  const compat = protocol === "anthropic-messages" && efforts
+  let compat: Model<KnownApi>["compat"] = protocol === "anthropic-messages" && efforts
     ? { ...base?.compat, forceAdaptiveThinking: true, supportsMidConvoEffort: false }
     : base?.compat;
+  if (protocol === "openai-completions" && baseUrl) {
+    const host = new URL(baseUrl).hostname.toLowerCase();
+    if (host === "generativelanguage.googleapis.com" || host === "aiplatform.googleapis.com") {
+      compat = { ...(compat as Model<"openai-completions">["compat"]), supportsStore: false, supportsDeveloperRole: false } as Model<"openai-completions">["compat"];
+    }
+  }
   return { reasoning, thinkingLevelMap, reasoningLevels, compat };
 }
 

@@ -33,7 +33,7 @@ export async function getConfiguredModel(providerId: string, modelId: string) {
   const limits = getModelLimits(upstreamProviderId, model);
   return {
     provider,
-    model: { ...model, label: execution?.route.label ?? model.label, ...getModelReasoning(upstreamProviderId, model, provider.protocol), contextWindow: limits.contextWindow, maxOutputTokens: limits.maxTokens },
+    model: { ...model, label: execution?.route.label ?? model.label, ...getModelReasoning(upstreamProviderId, model, provider.protocol, baseUrl), contextWindow: limits.contextWindow, maxOutputTokens: limits.maxTokens },
     baseUrl, execution, route: execution?.route, revision: execution?.revision, publicProviderId: providerId, publicModelId: modelId,
   };
 }
@@ -197,6 +197,7 @@ export function streamAi(
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: configuredModel.contextWindow,
     maxTokens: configuredModel.maxOutputTokens,
+    ...(configuredModel.compat ? { compat: configuredModel.compat } : {}),
   };
   const usageTracker = createBillingUsageTracker(provider.protocol);
   const files = createFileTransport({ ...provider, apiUrl: baseUrl }, {

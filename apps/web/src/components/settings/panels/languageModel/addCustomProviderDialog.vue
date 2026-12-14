@@ -50,7 +50,10 @@
         </template>
         <section v-else class="providerContent">
           <el-form ref="providerForm" :model="form" :rules="rules" labelPosition="top" :disabled="saving" class="customProviderForm">
-            <h4 class="sectionTitle">连接配置</h4>
+            <div class="sectionHeaderRow">
+              <h4 class="sectionTitle">连接配置</h4>
+              <el-button v-if="!provider" size="small" plain @click="fillGeminiPreset">Google Gemini Preset</el-button>
+            </div>
             <div class="formGrid">
               <el-form-item label="Provider ID" prop="id"><el-input v-model="form.id" placeholder="例如 myProvider" /></el-form-item>
               <el-form-item label="显示名称" prop="label"><el-input v-model="form.label" placeholder="供应商的显示名称" /></el-form-item>
@@ -333,6 +336,21 @@ function addRequestHeader() {
   form.headers.push({ key: crypto.randomUUID(), name: "", value: "" });
 }
 
+function fillGeminiPreset() {
+  Object.assign(form, {
+    id: "gemini",
+    label: "Google Gemini",
+    apiUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    protocol: "openai-completions",
+  });
+  if (!models.value.length) {
+    models.value = [
+      { key: crypto.randomUUID(), id: "models/gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite" },
+      { key: crypto.randomUUID(), id: "models/gemini-3.5-flash", label: "Gemini 3.5 Flash" },
+    ];
+  }
+}
+
 function getProviderHeaders() {
   const entries: [string, string][] = [];
   const names = new Set<string>();
@@ -526,6 +544,16 @@ async function addProvider() {
     }
   }
 
+  .sectionHeaderRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+
+    .sectionTitle { margin: 0; }
+  }
+
   .formGrid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -643,7 +671,17 @@ async function addProvider() {
   }
 
   @media (max-width: 560px) {
-    .formGrid {
+    .sectionHeaderRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+
+    .sectionTitle { margin: 0; }
+  }
+
+  .formGrid {
       grid-template-columns: 1fr;
     }
   }
