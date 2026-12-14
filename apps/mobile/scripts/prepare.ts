@@ -9,7 +9,8 @@ const runtimes = [
   { abi: "arm64-v8a", name: "bun-linux-aarch64-android", sha256: "587471d26c8cc685debc5655cd5bf6d95d052a3b4a4956bdc922f8c6f1779396" },
 ];
 
-if (process.platform !== "win32") throw new Error("当前 Android 验证构建使用 Windows SDK，请在 Windows 上执行。");
+const isWin = process.platform === "win32";
+if (!isWin && process.platform !== "linux") throw new Error("当前 Android 构建仅支持 Windows 或 Linux。");
 await mkdir(runtimeRoot, { recursive: true });
 
 for (const runtime of runtimes) {
@@ -27,13 +28,17 @@ for (const runtime of runtimes) {
   if (archiveHash !== runtime.sha256) throw new Error(`Bun 缓存校验失败，请移除后重新执行 bun run --cwd apps/mobile setup：${archive}`);
   const destination = resolve(runtimeRoot, runtime.abi, "libbun.so");
   await mkdir(resolve(runtimeRoot, runtime.abi), { recursive: true });
-  const result = Bun.spawn([
-    "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-    "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; $archive = [System.IO.Compression.ZipFile]::OpenRead($env:mobileArchive); try { $entry = $archive.GetEntry($env:mobileEntry); if ($null -eq $entry) { throw 'Bun runtime entry missing' }; [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $env:mobileDestination, $true) } finally { $archive.Dispose() }",
-  ], {
-    env: { ...process.env, mobileArchive: archive, mobileEntry: `${runtime.name}/bun`, mobileDestination: `${destination}.part` },
-    stdout: "inherit", stderr: "inherit",
-  });
+  const result = isWin
+    ? Bun.spawn([
+      "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+      "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; $archive = [System.IO.Compression.ZipFile]::OpenRead($env:mobileArchive); try { $entry = $archive.GetEntry($env:mobileEntry); if ($null -eq $entry) { throw 'Bun runtime entry missing' }; [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $env:mobileDestination, $true) } finally { $archive.Dispose() }",
+    ], {
+      env: { ...process.env, mobileArchive: archive, mobileEntry: `${runtime.name}/bun`, mobileDestination: `${destination}.part` },
+      stdout: "inherit", stderr: "inherit",
+    })
+    : Bun.spawn(["unzip", "-p", archive, `${runtime.name}/bun`], {
+      stdout: file(`${destination}.part`), stderr: "inherit",
+    });
   if (await result.exited !== 0) throw new Error(`解压 Bun 失败：${archive}`);
   await rename(`${destination}.part`, destination);
   console.log(`已准备 ${destination}`);
@@ -41,7 +46,8 @@ for (const runtime of runtimes) {
 
 const sdkRoot = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
 if (!sdkRoot) throw new Error("请设置 ANDROID_HOME 为 Android SDK 目录。");
-const java = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, "bin/java.exe") : Bun.which("java.exe");
+const javaName = isWin ? "java.exe" : "java";
+const java = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, "bin", javaName) : Bun.which(javaName);
 if (!java || !existsSync(java)) throw new Error("请设置 JAVA_HOME 为 JDK 17 或更高版本目录。");
 const gradleVersion = "9.6.0";
 const gradleSha256 = "bbaeb2fef8710818cf0e261201dab964c572f92b942812df0c3620d62a529a01";
@@ -62,10 +68,12 @@ if (new Bun.CryptoHasher("sha256").update(await file(gradleArchive).arrayBuffer(
 }
 const gradleLauncher = join(gradleRoot, `gradle-${gradleVersion}/lib/gradle-gradle-cli-main-${gradleVersion}.jar`);
 if (!existsSync(gradleLauncher)) {
-  const extraction = Bun.spawn([
-    "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-    "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory($env:mobileArchive, $env:mobileDestination)",
-  ], { env: { ...process.env, mobileArchive: gradleArchive, mobileDestination: gradleRoot }, stdout: "inherit", stderr: "inherit" });
+  const extraction = isWin
+    ? Bun.spawn([
+      "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+      "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory($env:mobileArchive, $env:mobileDestination)",
+    ], { env: { ...process.env, mobileArchive: gradleArchive, mobileDestination: gradleRoot }, stdout: "inherit", stderr: "inherit" })
+    : Bun.spawn(["unzip", "-q", "-o", gradleArchive, "-d", gradleRoot], { stdout: "inherit", stderr: "inherit" });
   if (await extraction.exited !== 0) throw new Error("解压 Gradle 失败");
 }
 const preparation = Bun.spawn([

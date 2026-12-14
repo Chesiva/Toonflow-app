@@ -1,5 +1,5 @@
 <template>
-  <main class="workspacePage" :class="{ sideToolbar: activePanel === 'canvas' && canvasLayout.side }"
+  <main class="workspacePage" :class="{ sideToolbar: !isMobile && activePanel === 'canvas' && canvasLayout.side, mobileWorkspace: isMobile }"
     :data-canvas-layout="activePanel === 'canvas' ? generalSettings.canvasLayoutMode : undefined"
     :data-agent-position="activePanel === 'canvas' ? canvasLayout.agent : undefined"
     :inert="workspaceStore.projectLoadingVisible" :style="{ '--agentWidth': `${agentVisible ? agentWidth : 0}px` }">
@@ -83,6 +83,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import settings from "@/components/settings/index.vue";
 import modelInstallDialog from "@/components/settings/panels/pluginMarket/modelInstallDialog.vue";
 import { generalSettings } from "@/stores/settings";
+import { isMobile } from "@/lib/platform";
 import { canvasLayouts } from "@/lib/canvasLayouts";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { registerWorkspaceControl, waitForControlValue } from "@/lib/mcpControl";
@@ -380,6 +381,43 @@ function saveDocumentNode(directory: string, canvasPath: string, nodeId: string,
 
   @container workspaceTools (max-width: 390px) {
     &[data-agent-position="bottomRight"] .workspaceTools .bottomTools .agentButton { bottom: 65px; }
+  }
+
+  &.mobileWorkspace {
+    .workspaceMenu {
+      top: 12px;
+      left: 12px;
+    }
+
+    .workspaceTools {
+      .panelSwitcher {
+        top: 12px;
+      }
+
+      .cornerSearch {
+        top: 12px;
+        right: 12px;
+      }
+
+      .bottomTools {
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        max-width: calc(100vw - 24px);
+        gap: 6px;
+
+        .toolMenu {
+          max-width: calc(100vw - 68px);
+          overflow-x: auto;
+        }
+
+        .agentButton {
+          position: relative;
+          left: auto;
+          top: auto;
+          right: auto;
+          bottom: auto;
+        }
+      }
+    }
   }
 
   .workspaceTools {

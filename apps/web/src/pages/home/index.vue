@@ -1,6 +1,18 @@
 <template>
-  <div class="home" :class="{ sidebarCollapsed }" :inert="creating || opening || workspaceStore.projectLoadingVisible">
+  <div class="home" :class="{ sidebarCollapsed, mobileLayout: isMobile }" :inert="creating || opening || workspaceStore.projectLoadingVisible">
     <bg class="pageBackground" :scrollTop="backgroundScrollTop" />
+    <header v-if="isMobile" class="mobileHeader">
+      <div class="mobileBrand">
+        <el-image class="mobileLogo" :src="logoUrl" fit="contain" alt="Toonflow" />
+        <span class="mobileBrandName">Toonflow</span>
+      </div>
+      <div class="mobileHeaderActions">
+        <button class="mobileSettingsBtn" type="button" aria-label="设置" title="设置" @click="settingsVisible = true">
+          <icon-settings :size="18" aria-hidden="true" />
+        </button>
+        <homeAccount collapsed @openSettings="settingsVisible = true" @openUpdate="settingsDialog?.openPanel('about')" @openDeviceLink="mobileConnectVisible = true" />
+      </div>
+    </header>
     <aside id="homeSidebar" class="homeSidebar" aria-label="首页侧栏">
       <div class="sidebarHeader">
         <div class="sidebarBrand">
@@ -31,7 +43,7 @@
           <span class="sidebarText">白模预演</span>
         </button>
       </nav>
-      <div class="sidebarFooter">
+      <div v-if="!isMobile" class="sidebarFooter">
         <homeAccount :collapsed="sidebarCollapsed" @openSettings="settingsVisible = true" @openUpdate="settingsDialog?.openPanel('about')" @openDeviceLink="mobileConnectVisible = true" />
       </div>
     </aside>
@@ -63,7 +75,8 @@ import axios from "axios";
 import { defineAsyncComponent, onUnmounted, provide, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox, type ScrollbarInstance } from "element-plus";
-import { IconHome, IconCompass, IconFolder } from "@tabler/icons-vue";
+import { IconHome, IconCompass, IconFolder, IconSettings } from "@tabler/icons-vue";
+import { isMobile } from "@/lib/platform";
 import logoUrl from "@toonflow/assets/logo.svg";
 import { useWorkspaceStore, type Project } from "@/stores/workspace";
 import { currentUser, publicWeb } from "@/stores/multiTenant";
@@ -440,6 +453,132 @@ async function createProject(request?: NonNullable<typeof workspaceStore.pending
     .pageScroll .pageBody .pageContent { padding: 24px 16px 40px; }
     .assetsPanel { padding: 16px; }
     .homeSidebar .sidebarItem { min-height: 44px; }
+  }
+
+  &.mobileLayout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+
+    .pageBackground {
+      inset-inline-start: 0;
+      width: 100%;
+    }
+
+    .mobileHeader {
+      grid-column: 1;
+      grid-row: 1;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--el-border-color-lighter);
+      background: color-mix(in srgb, var(--el-bg-color) 92%, transparent);
+      backdrop-filter: blur(10px);
+
+      .mobileBrand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        .mobileLogo {
+          width: 26px;
+          height: 26px;
+
+          .dark & { filter: invert(1); }
+        }
+
+        .mobileBrandName {
+          font-size: 18px;
+          font-weight: 600;
+          letter-spacing: -0.4px;
+        }
+      }
+
+      .mobileHeaderActions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+
+        .mobileSettingsBtn {
+          display: grid;
+          place-items: center;
+          width: 34px;
+          height: 34px;
+          padding: 0;
+          border: 1px solid var(--el-border-color-lighter);
+          border-radius: var(--ui-radius);
+          background: var(--el-fill-color-light);
+          color: var(--el-text-color-regular);
+          cursor: pointer;
+        }
+      }
+    }
+
+    .pageScroll,
+    .assetsPanel {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .pageScroll .pageBody .pageContent {
+      padding: 16px 14px 28px;
+    }
+
+    .assetsPanel {
+      padding: 14px;
+    }
+
+    .homeSidebar {
+      grid-column: 1;
+      grid-row: 3;
+      z-index: 2;
+      width: 100%;
+      flex: none;
+      flex-direction: row;
+      align-items: center;
+      padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+      border-inline-end: 0;
+      border-top: 1px solid var(--el-border-color-lighter);
+      background: color-mix(in srgb, var(--el-bg-color) 95%, transparent);
+      backdrop-filter: blur(10px);
+      overflow-x: auto;
+      overflow-y: hidden;
+
+      .sidebarHeader {
+        display: none;
+      }
+
+      .sidebarNav {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-around;
+        width: 100%;
+        gap: 2px;
+
+        .sidebarDivider {
+          display: none;
+        }
+      }
+
+      .sidebarItem {
+        flex: 1 0 56px;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 48px;
+        padding: 6px 4px;
+        gap: 3px;
+        text-align: center;
+
+        .sidebarText {
+          max-width: 100%;
+          opacity: 1;
+          font-size: 11px;
+          line-height: 1.2;
+        }
+      }
+    }
   }
 }
 </style>

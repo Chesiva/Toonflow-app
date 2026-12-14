@@ -19,7 +19,8 @@ if (![major, minor, patch].every(Number.isSafeInteger) || minor > 999 || patch >
   throw new Error("Android 版本号的 minor、patch 必须在 0–999 内，生成的 versionCode 必须在 1–2100000000 内。");
 }
 
-if (process.platform !== "win32") throw new Error("当前 Android 验证构建使用 Windows SDK，请在 Windows 上执行。");
+const isWin = process.platform === "win32";
+if (!isWin && process.platform !== "linux") throw new Error("当前 Android 构建仅支持 Windows 或 Linux。");
 if (!sdkRoot) throw new Error("请设置 ANDROID_HOME 为 Android SDK 目录。");
 
 function requireFile(path: string, help: string) {
@@ -31,9 +32,10 @@ function requireFile(path: string, help: string) {
 requireFile(join(mobileRoot, "native/defaultSigning.keystore"), "请使用包含默认签名文件的完整源码。");
 requireFile(join(sdkRoot, "platforms/android-37.1/package.xml"), "请使用 SDK Manager 安装 Android SDK Platform 37.1。");
 requireFile(join(sdkRoot, "platforms/android-37.1/android.jar"), "请安装 Android SDK Platform 37.1。");
-const aapt = requireFile(join(sdkRoot, "build-tools/36.0.0/aapt2.exe"), "请安装 Android SDK Build Tools 36.0.0。");
+const aapt = requireFile(join(sdkRoot, "build-tools/36.0.0", isWin ? "aapt2.exe" : "aapt2"), "请安装 Android SDK Build Tools 36.0.0。");
 const signer = requireFile(join(sdkRoot, "build-tools/36.0.0/lib/apksigner.jar"), "请安装 Android SDK Build Tools 36.0.0。");
-const java = requireFile(javaRoot ? join(javaRoot, "bin/java.exe") : Bun.which("java.exe") || "java.exe", "请设置 JAVA_HOME 为 JDK 17 或更高版本目录。");
+const javaName = isWin ? "java.exe" : "java";
+const java = requireFile(javaRoot ? join(javaRoot, "bin", javaName) : Bun.which(javaName) || javaName, "请设置 JAVA_HOME 为 JDK 17 或更高版本目录。");
 for (const abi of abis) requireFile(join(buildRoot, "runtime", abi, "libbun.so"), "请先执行 bun run --cwd apps/mobile setup。");
 const gradleLauncher = requireFile(join(buildRoot, "gradle/gradle-9.6.0/lib/gradle-gradle-cli-main-9.6.0.jar"), "请先执行 bun run --cwd apps/mobile setup。");
 

@@ -1,34 +1,38 @@
 <template>
   <teleport to="body">
+    <div v-if="isMobile && visible" class="agentBackdrop" @click="visible = false" />
     <aside
       v-bind="$attrs"
       v-show="visible"
       id="agentPanel"
       class="floatingAgent"
-      :class="{ docked, dragging: interaction?.mode === 'move' }"
-      :style="panelStyle"
+      :class="{ docked, mobileSheet: isMobile, dragging: interaction?.mode === 'move' }"
+      :style="isMobile ? undefined : panelStyle"
       aria-label="AI 对话"
       @pointerdown="startMenuMove"
       @pointermove="moveInteraction"
       @pointerup="stopInteraction"
       @pointercancel="stopInteraction"
       @lostpointercapture="stopInteraction">
-      <div
-        v-for="handle in resizeHandles"
-        :key="handle.edge"
-        class="resizeHandle"
-        :class="handle.edge"
-        role="separator"
-        :aria-label="handle.label"
-        :aria-orientation="handle.edge === 'bottom' ? 'horizontal' : 'vertical'"
-        :aria-valuemin="Math.min(handle.edge === 'bottom' ? 240 : 320, resizeLimit(handle.edge))"
-        :aria-valuemax="resizeLimit(handle.edge)"
-        :aria-valuenow="handle.edge === 'bottom' ? height : width"
-        tabindex="0"
-        @pointerdown.stop="startInteraction($event, handle.edge)"
-        @keydown="resizeWithKeyboard($event, handle.edge)" />
+      <div v-if="isMobile" class="sheetHandle" aria-hidden="true" />
+      <template v-else>
+        <div
+          v-for="handle in resizeHandles"
+          :key="handle.edge"
+          class="resizeHandle"
+          :class="handle.edge"
+          role="separator"
+          :aria-label="handle.label"
+          :aria-orientation="handle.edge === 'bottom' ? 'horizontal' : 'vertical'"
+          :aria-valuemin="Math.min(handle.edge === 'bottom' ? 240 : 320, resizeLimit(handle.edge))"
+          :aria-valuemax="resizeLimit(handle.edge)"
+          :aria-valuenow="handle.edge === 'bottom' ? height : width"
+          tabindex="0"
+          @pointerdown.stop="startInteraction($event, handle.edge)"
+          @keydown="resizeWithKeyboard($event, handle.edge)" />
+      </template>
       <agent v-model="visible">
-        <template #menuActions>
+        <template v-if="!isMobile" #menuActions>
           <el-button
             text
             circle
@@ -47,6 +51,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from "vue";
 import { IconLayoutSidebarRight, IconAppWindowBottomRight } from "@tabler/icons-vue";
+import { isMobile } from "@/lib/platform";
 import agent from "@/components/agent/index.vue";
 
 const visible = defineModel<boolean>({ default: false });
@@ -181,7 +186,7 @@ function resizeViewport() {
 
 watch([visible, docked], () => stopInteraction());
 watch(
-  () => (visible.value && docked.value ? width.value : 0),
+  () => (!isMobile && visible.value && docked.value ? width.value : 0),
   (value) => emit("resize", value),
   { immediate: true }
 );
@@ -193,6 +198,13 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
+.agentBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.45);
+}
+
 .floatingAgent {
   position: fixed;
   z-index: 1001;
@@ -224,6 +236,37 @@ onBeforeUnmount(() => {
     user-select: none;
     :deep(.agentMenu) {
       cursor: grabbing;
+    }
+  }
+
+  &.mobileSheet {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: 100%;
+    height: min(78dvh, 640px);
+    padding-top: 8px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-width: 1px 0 0;
+    border-radius: 18px 18px 0 0;
+    background: var(--el-bg-color-overlay);
+    backdrop-filter: none;
+    display: flex;
+    flex-direction: column;
+
+    .sheetHandle {
+      width: 38px;
+      height: 4px;
+      margin: 0 auto 6px;
+      border-radius: 99px;
+      background: var(--el-border-color);
+      flex-shrink: 0;
+    }
+
+    :deep(.agent) {
+      flex: 1;
+      min-height: 0;
     }
   }
 
